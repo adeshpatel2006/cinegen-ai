@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CINEGEN AI</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #10111a;
+  color: white;
+}
+
+header {
+  padding: 20px;
+  font-size: 25px;
+  font-weight: bold;
+  color: #a78bfa;
+}
+
+main {
+  max-width: 800px;
+  margin: auto;
+  padding: 20px;
+}
+
+h1 {
+  text-align: center;
+  margin-top: 100px;
+  font-size: 38px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #aaa;
+}
+
+#chat {
+  min-height: 250px;
+  padding: 20px 0;
+}
+
+.message {
+  padding: 15px;
+  margin: 12px 0;
+  border-radius: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.user {
+  background: #39305c;
+  margin-left: 15%;
+}
+
+.ai {
+  background: #202230;
+  margin-right: 10%;
+}
+
+.input-area {
+  display: flex;
+  gap: 10px;
+  position: sticky;
+  bottom: 10px;
+  background: #10111a;
+  padding: 10px 0;
+}
+
+input {
+  flex: 1;
+  padding: 17px;
+  border-radius: 30px;
+  border: 1px solid #444;
+  background: #202230;
+  color: white;
+  outline: none;
+}
+
+button {
+  border: none;
+  border-radius: 30px;
+  padding: 15px 22px;
+  background: #8b5cf6;
+  color: white;
+  font-weight: bold;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+footer {
+  text-align: center;
+  color: #777;
+  font-size: 12px;
+  padding: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>✨ CINEGEN AI</header>
+
+<main>
+
+<h1>Welcome to CINEGEN AI</h1>
+<p class="subtitle">Your AI. Your Creativity. Your World.</p>
+
+<div id="chat"></div>
+
+<div class="input-area">
+<input id="message" placeholder="Ask anything..." />
+<button id="send" onclick="sendMessage()">Send</button>
+</div>
+
+<footer> CINEGEN AI • Powered by Gemini </footer>
+
+</main>
+
+<script>
+let history = [];
+
+async function sendMessage() {
+  const input = document.getElementById("message");
+  const button = document.getElementById("send");
+  const message = input.value.trim();
+
+  if (!message || button.disabled) return;
+
+  const chat = document.getElementById("chat");
+
+  const userDiv = document.createElement("div");
+  userDiv.className = "message user";
+  userDiv.textContent = "You: " + message;
+  chat.appendChild(userDiv);
+
+  input.value = "";
+  button.disabled = true;
+  button.textContent = "...";
+
+  const loading = document.createElement("div");
+  loading.className = "message ai";
+  loading.textContent = "CINEGEN AI is thinking...";
+  chat.appendChild(loading);
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message,
+        history
+      })
+    });
+
+    const data = await response.json();
+
+    loading.textContent = "CINEGEN AI: " + (data.reply || data.error || "No response");
+
+    if (response.ok && data.reply) {
+      history.push(
+        { role: "user", parts: [{ text: message }] },
+        { role: "model", parts: [{ text: data.reply }] }
+      );
+    }
+
+  } catch (error) {
+    loading.textContent = "Connection error. Please try again.";
+  }
+
+  button.disabled = false;
+  button.textContent = "Send";
+  input.focus();
+}
+
+document.getElementById("message").addEventListener("keydown", e => {
+  if (e.key === "Enter") sendMessage();
+});
+</script>
+
+</body>
+</html>
